@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9인 밴드 합주 시간 조율기</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .top {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .desc { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .tab.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+    }
+    .tab small { display: block; color: var(--muted); margin-top: 2px; }
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input.name-box, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    button.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.ok {
+      background: var(--ok);
+      color: #052e16;
+      border-color: var(--ok);
+      font-weight: 700;
+    }
+    .table-box { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+    th, td {
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      height: 23px;
+      text-align: center;
+      padding: 0;
+    }
+    th { background: var(--panel-2); color: var(--muted); padding: 5px 3px; }
+    td.t { width: 52px; background: var(--panel-2); color: var(--muted); font-size: 0.7rem; }
+    td.cell { cursor: pointer; background: rgba(15, 23, 42, 0.45); }
+    td.cell.on { background: rgba(34, 197, 94, 0.8); }
+    td.cell.lock, td.heat.lock {
+      background: #273244;
+      color: #64748b;
+      font-size: 0.65rem;
+      cursor: not-allowed;
+    }
+    td.heat { font-weight: 700; font-size: 0.7rem; }
+    .out {
+      margin-top: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      white-space: pre-line;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      min-height: 140px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🎸 9인 밴드 합주 시간 조율기</h1>
+        <p class="desc">월~금 08:30~16:30은 학교 수업으로 자동 잠금됩니다. 클릭/드래그로 가능한 시간을 체크하세요.</p>
+      </div>
+      <div class="badge" id="msg">자동 저장 중</div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="grid-layout">
+      <div class="card">
+        <div class="bar">
+          <div>
+            <label for="memberName">이름: </label>
+            <input id="memberName" class="name-box" type="text" maxlength="20" />
+          </div>
+          <div class="btns">
+            <button class="btn" type="button" onclick="preset('evening')">평일 저녁(17:00~)</button>
+            <button class="btn" type="button" onclick="preset('weekend')">주말 전체</button>
+            <button class="btn" type="button" onclick="preset('clear')">초기화</button>
+            <button class="btn ok" type="button" onclick="copyShareLink()">입력 링크 복사</button>
+          </div>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr><th>시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th><th>일</th></tr>
+            </thead>
+            <tbody id="personalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="bar">
+          <strong>합주 가능 시간 추출</strong>
+          <div class="btns">
+            <select id="minPeople" onchange="renderAll()">
+              <option value="9" selected>9명 전원 (100%)</option>
+              <option value="8">8명 이상</option>
+              <option value="7">7명 이상</option>
+              <option value="6">6명 이상</option>
+              <option value="5">5명 이상</option>
+            </select>
+            <button class="btn ok" type="button" onclick="copyResult()">카톡용 결과 복사</button>
+          </div>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr><th>시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th><th>일</th></tr>
+            </thead>
+            <tbody id="heatBody"></tbody>
+          </table>
+        </div>
+        <div class="out" id="resultBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+    const SLOTS = [
+      "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+      "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
+      "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
+      "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30"
+    ];
+    const STORAGE_KEY = "band_9_schedule_v1";
+
+    function isLocked(dayIdx, slot) {
+      return dayIdx < 5 && slot >= "08:30" && slot <= "16:30";
+    }
+
+    function makeDefault() {
+      return Array.from({ length: 9 }, (_, i) => {
+        const schedule = {};
+        DAYS.forEach((d, dIdx) => {
+          schedule[d] = SLOTS.map((s) => (isLocked(dIdx, s) ? false : false));
+        });
+        return { name: `멤버 ${i + 1}`, schedule };
+      });
+    }
+
+    function loadState() {
+      try {
+        if (location.hash && location.hash.startsWith("#s=")) {
+          const decoded = decodeURIComponent(location.hash.slice(3));
+          const parsed = JSON.parse(decoded);
+          if (Array.isArray(parsed) && parsed.length === 9) return parsed;
+        }
+      } catch (e) {}
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 9) return parsed;
+        }
+      } catch (e) {}
+
+      return makeDefault();
+    }
+
+    let members = loadState();
+    let activeIdx = 0;
+    let dragging = false;
+    let dragVal = true;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        document.getElementById("msg").textContent = "브라우저에 저장됨";
+      } catch (e) {}
+    }
+
+    function renderTabs() {
+      const box = document.getElementById("tabs");
+      box.innerHTML = "";
+      members.forEach((m, idx) => {
+        const count = DAYS.reduce((acc, d) => acc + m.schedule[d].filter(Boolean).length, 0);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (idx === activeIdx ? " active" : "");
+        btn.innerHTML = `<strong>${escapeHtml(m.name)}</strong><small>${count * 0.5}시간 가능</small>`;
+        btn.onclick = () => {
+          activeIdx = idx;
+          renderAll();
+        };
+        box.appendChild(btn);
+      });
+
+      const input = document.getElementById("memberName");
+      input.value = members[activeIdx].name;
+      input.oninput = (e) => {
+        members[activeIdx].name = e.target.value.trim() || `멤버 ${activeIdx + 1}`;
+        saveState();
+        renderTabs();
+        renderSummary();
+      };
+    }
+
+    function renderPersonal() {
+      const body = document.getElementById("personalBody");
+      body.innerHTML = "";
+      const m = members[activeIdx];
+
+      SLOTS.forEach((slot, sIdx) => {
+        const tr = document.createElement("tr");
+        const tdTime = document.createElement("td");
+        tdTime.className = "t";
+        tdTime.textContent = slot;
+        tr.appendChild(tdTime);
+
+        DAYS.forEach((day, dIdx) => {
+          const td = document.createElement("td");
+          if (isLocked(dIdx, slot)) {
+            td.className = "cell lock";
+            td.textContent = "수업";
+          } else {
+            const on = !!m.schedule[day][sIdx];
+            td.className = "cell" + (on ? " on" : "");
+            td.onmousedown = () => {
+              dragging = true;
+              dragVal = !m.schedule[day][sIdx];
+              m.schedule[day][sIdx] = dragVal;
+              saveState();
+              renderAll();
+            };
+            td.onmouseenter = () => {
+              if (!dragging) return;
+              if (m.schedule[day][sIdx] !== dragVal) {
+                m.schedule[day][sIdx] = dragVal;
+                saveState();
+                renderAll();
+              }
+            };
+          }
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    function countAvailable(day, sIdx) {
+      return members.reduce((sum, m) => sum + (m.schedule[day][sIdx] ? 1 : 0), 0);
+    }
+
+    function renderHeat() {
+      const body = document.getElementById("heatBody");
+      body.innerHTML = "";
+      const minP = Number(document.getElementById("minPeople").value || 9);
+
+      SLOTS.forEach((slot, sIdx) => {
+        const tr = document.createElement("tr");
+        const tdTime = document.createElement("td");
+        tdTime.className = "t";
+        tdTime.textContent = slot;
+        tr.appendChild(tdTime);
+
+        DAYS.forEach((day, dIdx) => {
+          const td = document.createElement("td");
+          if (isLocked(dIdx, slot)) {
+            td.className = "heat lock";
+            td.textContent = "-";
+          } else {
+            const c = countAvailable(day, sIdx);
+            td.className = "heat";
+            td.textContent = c > 0 ? String(c) : "";
+            if (c >= minP) {
+              td.style.background = "rgba(34, 197, 94, 0.85)";
+              td.style.color = "#052e16";
+            } else if (c > 0) {
+              td.style.background = `rgba(56, 189, 248, ${Math.min(0.65, 0.1 + c * 0.06)})`;
+            }
+          }
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    function plus30(timeStr) {
+      const [h, m] = timeStr.split(":").map(Number);
+      const total = h * 60 + m + 30;
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    }
+
+    function renderSummary() {
+      const minP = Number(document.getElementById("minPeople").value || 9);
+      const lines = [`[밴드 합주 가능 시간 - ${minP}명 이상]`];
+
+      DAYS.forEach((day, dIdx) => {
+        const ranges = [];
+        let start = null;
+        for (let sIdx = 0; sIdx < SLOTS.length; sIdx++) {
+          const ok = !isLocked(dIdx, SLOTS[sIdx]) && countAvailable(day, sIdx) >= minP;
+          if (ok && start === null) start = sIdx;
+          else if (!ok && start !== null) {
+            ranges.push(`${SLOTS[start]}~${plus30(SLOTS[sIdx - 1])}`);
+            start = null;
+          }
+        }
+        if (start !== null) {
+          ranges.push(`${SLOTS[start]}~${plus30(SLOTS[SLOTS.length - 1])}`);
+        }
+        lines.push(`${day}: ${ranges.length ? ranges.join(", ") : "없음"}`);
+      });
+
+      document.getElementById("resultBox").textContent = lines.join("\n");
+    }
+
+    function preset(type) {
+      const m = members[activeIdx];
+      DAYS.forEach((day, dIdx) => {
+        SLOTS.forEach((slot, sIdx) => {
+          if (isLocked(dIdx, slot)) {
+            m.schedule[day][sIdx] = false;
+            return;
+          }
+          if (type === "clear") m.schedule[day][sIdx] = false;
+          else if (type === "evening") m.schedule[day][sIdx] = dIdx < 5 && slot >= "17:00";
+          else if (type === "weekend") m.schedule[day][sIdx] = dIdx >= 5;
+        });
+      });
+      saveState();
+      renderAll();
+    }
+
+    function copyText(text, doneMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          document.getElementById("msg").textContent = doneMsg;
+        }).catch(() => fallbackCopy(text, doneMsg));
+      } else {
+        fallbackCopy(text, doneMsg);
+      }
+    }
+
+    function fallbackCopy(text, doneMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      document.getElementById("msg").textContent = doneMsg;
+    }
+
+    function copyResult() {
+      copyText(document.getElementById("resultBox").textContent, "결과 복사 완료");
+    }
+
+    function copyShareLink() {
+      const encoded = encodeURIComponent(JSON.stringify(members));
+      const url = `${location.origin}${location.pathname}#s=${encoded}`;
+      copyText(url, "입력 링크 복사 완료");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderPersonal();
+      renderHeat();
+      renderSummary();
+    }
+
+    window.addEventListener("mouseup", () => { dragging = false; });
+    renderAll();
+  </script>
+</body>
+</html>
